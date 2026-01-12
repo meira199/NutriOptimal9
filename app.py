@@ -281,23 +281,7 @@ def init_db():
     conn.close()
 
 
-def get_default_foods():
-    foods = [
-        # ... כל הרשימה ששלחת ליך ...
-    ]
 
-    # חשוב מאוד!
-    # אם אתה מעדכן עם prices כמו בקוד של ה-seed:
-    for f in foods:
-        f["prices"] = {
-            "manual": f.pop("price", None),
-            "shufersal": None,
-            "rami_levy": None,
-            "victory": None
-        }
-        f["active_price_source"] = "manual"
-
-    return foods
 
 def seed_foods_if_empty():
     db_path = os.path.abspath(DB_NAME)
@@ -483,7 +467,11 @@ def update_all_prices():
         conn.commit()
         conn.close()
 
+        global foods_db
+        foods_db = load_foods_from_db()
+
         last_prices_update = datetime.now()
+
         print(f"🕒 [SCRAPER] מחירים עודכנו ב־{last_prices_update}")
 
     except Exception as e:
