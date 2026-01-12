@@ -19,6 +19,9 @@ def create_driver():
     chrome_options.add_argument("--disable-dev-shm-usage")
 
     remote_url = os.environ.get("REMOTE_CHROME_URL")
+
+    print("🧪 DEBUG REMOTE_CHROME_URL =", remote_url, flush=True)
+
     if not remote_url:
         raise Exception("REMOTE_CHROME_URL not set")
 
@@ -27,6 +30,7 @@ def create_driver():
         options=chrome_options
     )
     return driver
+
 
 
 
@@ -93,6 +97,7 @@ def get_prices_shufersal(products):
 
 
 def get_prices_victory(products):
+    print("[SCRAPER] victory start")
     driver = create_driver()
     wait = WebDriverWait(driver, 15)
     prices = []
@@ -156,7 +161,7 @@ def get_prices_victory(products):
                     break
 
             prices.append(round(convert_to_per_gram(found), 4) if found else 0)
-
+        print("[SCRAPER] victory done")
         return prices
 
     finally:
@@ -165,6 +170,7 @@ def get_prices_victory(products):
 
 
 def get_prices_from_rami_levy(products):
+    print("[SCRAPER] rami_levy start")
     driver = create_driver()
     wait = WebDriverWait(driver, 25)
     prices = []
@@ -230,7 +236,7 @@ def get_prices_from_rami_levy(products):
             else:
                 pr = extract_regular_price(card)
                 prices.append(round(pr / 1000, 4) if pr else 0)
-
+        print("[SCRAPER] rami_levy done")
         return prices
 
     finally:

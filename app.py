@@ -62,6 +62,43 @@ import threading
 price_update_tasks = {}
 tasks_lock = threading.Lock()
 
+
+def load_foods_from_db():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id, name, protein, calories, carbs, fat, category,
+               allowed_meals,
+               price_manual, price_shufersal, price_rami_levy, price_victory,
+               active_price_source
+        FROM foods
+    """)
+
+    foods = []
+    for row in cursor.fetchall():
+        foods.append({
+            "id": row[0],
+            "name": row[1],
+            "protein": row[2],
+            "calories": row[3],
+            "carbs": row[4],
+            "fat": row[5],
+            "category": row[6],
+            "allowed_meals": json.loads(row[7]),
+            "prices": {
+                "manual": row[8],
+                "shufersal": row[9],
+                "rami_levy": row[10],
+                "victory": row[11]
+            },
+            "active_price_source": row[12]
+        })
+
+    conn.close()
+    return foods
+
+
 def is_admin():
     if 'user_id' not in session:
         return False
@@ -398,24 +435,63 @@ def get_default_foods():
     return foods
 
 
-foods_db = get_default_foods()
+foods_db = load_foods_from_db()
+
 
 def update_all_prices():
     global last_prices_update
 
-    product_names = [food["name"] for food in foods_db]
+    print("🟦 [SCRAPER] התחלת update_all_prices")
 
-    shufersal = get_prices_shufersal(product_names)
-    victory = get_prices_victory(product_names)
-    rami = get_prices_from_rami_levy(product_names)
+    try:
+        conn = sqlite3.connect(DB_NAME)
+        cursor = conn.cursor()
 
-    for i, food in enumerate(foods_db):
-        food["prices"]["shufersal"] = shufersal[i] * 100 if shufersal[i] > 0 else None
-        food["prices"]["victory"] = victory[i] * 100 if victory[i] > 0 else None
-        food["prices"]["rami_levy"] = rami[i] * 100 if rami[i] > 0 else None
+        product_names = [food["name"] for food in foods_db]
+        print("🟨 [SCRAPER] products:", len(product_names))
 
-    last_prices_update = datetime.now()
-    print(f"🕒 מחירים עודכנו ב‑{last_prices_update}")
+        shufersal = get_prices_shufersal(product_names)
+        victory   = get_prices_victory(product_names)
+        rami      = get_prices_from_rami_levy(product_names)
+
+        print("🟨 [SCRAPER] counts:", len(product_names), len(shufersal), len(victory), len(rami))
+
+        n = min(len(foods_db), len(shufersal), len(victory), len(rami))
+
+        for i in range(n):
+            food = foods_db[i]
+
+            sh = shufersal[i] * 100 if shufersal[i] > 0 else None
+            vi = victory[i]   * 100 if victory[i]   > 0 else None
+            ra = rami[i]      * 100 if rami[i]      > 0 else None
+
+            food["prices"]["shufersal"] = sh
+            food["prices"]["victory"] = vi
+            food["prices"]["rami_levy"] = ra
+
+            cursor.execute("""
+                UPDATE foods
+                SET price_shufersal = ?,
+                    price_victory = ?,
+                    price_rami_levy = ?
+                WHERE id = ?
+            """, (sh, vi, ra, food["id"]))
+
+            if cursor.rowcount == 0:
+                print("⚠️ [DB] אין שורה ל-ID הזה בטבלה foods:", food["id"], food["name"])
+
+        conn.commit()
+        conn.close()
+
+        last_prices_update = datetime.now()
+        print(f"🕒 [SCRAPER] מחירים עודכנו ב־{last_prices_update}")
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        print("❌ [SCRAPER] קרס:", e)
+
+
 
 
 

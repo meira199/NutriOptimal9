@@ -95,31 +95,43 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (updateBtn) {
         updateBtn.addEventListener('click', async () => {
-            priceStatus.innerText = "⏳ עדכון מחירים... זה יכול לקחת כמה דקות";
-            updateBtn.disabled = true;
+                priceStatus.innerText = "⏳ מתחיל עדכון מחירים – זה יכול לקחת כמה דקות";
+                updateBtn.disabled = true;
 
-            try {
-                const res = await fetch('/api/prices/update', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
-                });
+                const startTime = Date.now();
 
-                const data = await res.json();
+                try {
+                    await fetch('/api/prices/update', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
 
-                if (data.success) {
-                    priceStatus.innerText = "✅ המחירים עודכנו בהצלחה";
-                    loadFoods();
-                    loadLastPriceUpdate();
-                } else {
-                    priceStatus.innerText = "❌ שגיאה בעדכון מחירים";
+                    const poll = setInterval(async () => {
+                        const res = await fetch('/api/prices/last-update');
+                        const data = await res.json();
+
+                        if (data.last_update) {
+                            const updateTime = new Date(data.last_update).getTime();
+
+                            if (updateTime > startTime) {
+                                clearInterval(poll);
+
+                                priceStatus.innerText = "✅ המחירים עודכנו בהצלחה";
+                                updateBtn.disabled = false;
+
+                                loadFoods();
+                                loadLastPriceUpdate();
+                            }
+                        }
+                    }, 5000);
+
+                } catch (err) {
+                    console.error(err);
+                    priceStatus.innerText = "❌ שגיאת שרת";
+                    updateBtn.disabled = false;
                 }
-            } catch (err) {
-                console.error(err);
-                priceStatus.innerText = "❌ שגיאת שרת";
-            } finally {
-                updateBtn.disabled = false;
-            }
-        });
+            });
+
     }
 
     document.addEventListener('click', function(e) {
@@ -426,9 +438,7 @@ document.getElementById('foodForm').addEventListener('submit', async function(e)
             // ============================================================
             // STEP 5: התחלת פולינג לבדיקת סטטוס המשימה
             // ============================================================
-            if (result.task_id) {
-                pollPriceUpdateTask(result.task_id);
-            }
+            
         } else {
             showNotification('❌ ' + (result.message || 'שגיאה בשמירה'));
         }
@@ -441,63 +451,6 @@ document.getElementById('foodForm').addEventListener('submit', async function(e)
 // ===============================
 // 🔄 פולינג לבדיקת סטטוס עדכון מחירים
 // ===============================
-async function pollPriceUpdateTask(taskId) {
-    const maxAttempts = 60; // עד 60 בדיקות (כ-5 דקות)
-    let attempts = 0;
-
-    const pollInterval = setInterval(async () => {
-        attempts++;
-
-        try {
-            const res = await fetch(`/api/prices/task/${taskId}`);
-            const result = await res.json();
-
-            if (result.success && result.task) {
-                const task = result.task;
-                console.log(`Task status: ${task.status} - ${task.message}`);
-
-                if (task.status === 'completed') {
-                    // ============================================================
-                    // המשימה הסתיימה בהצלחה
-                    // ============================================================
-                    clearInterval(pollInterval);
-                    showNotification('✅ המחירים עודכנו בהצלחה', 3000);
-                    
-                    // טעינה מחדש של המזונות כדי להציג את המחירים החדשים
-                    await loadFoods();
-                    
-                    // רענון הדף אחרי 2 שניות
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 2000);
-
-                } else if (task.status === 'failed') {
-                    // ============================================================
-                    // המשימה נכשלה
-                    // ============================================================
-                    clearInterval(pollInterval);
-                    showNotification('❌ שגיאה בעדכון מחירים: ' + task.message, 5000);
-                }
-                // אם הסטטוס הוא 'running' או 'pending' - ממשיך לפולינג
-            }
-
-            if (attempts >= maxAttempts) {
-                // ============================================================
-                // חריגה מהזמן המקסימלי
-                // ============================================================
-                clearInterval(pollInterval);
-                showNotification('⚠️ עדכון המחירים לוקח זמן רב מהרגיל, הדף ירענן אוטומטית', 5000);
-                setTimeout(() => {
-                    window.location.reload();
-                }, 3000);
-            }
-
-        } catch (e) {
-            console.error('Error polling task status:', e);
-            // במקרה של שגיאה, ממשיך לנסות
-        }
-    }, 5000); // בדיקה כל 5 שניות
-}
 
 
 
