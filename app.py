@@ -498,10 +498,24 @@ def update_prices():
         return jsonify({"success": False}), 401
 
     try:
-        update_all_prices()
-        return jsonify({"success": True})
+        # ⏱️ מריצים ברקע – לא חוסם את הבקשה
+        threading.Thread(
+            target=update_all_prices,
+            daemon=True
+        ).start()
+
+        return jsonify({
+            "success": True,
+            "message": "עדכון מחירים התחיל ברקע"
+        })
+
     except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 500
+        print("❌ ERROR starting price update:", e)
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
 
 # =========================
 # עזר
@@ -1375,17 +1389,18 @@ def calculate_menu():
         }), 500
 
 
-if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+if os.environ.get("RUN_SCHEDULER") == "true":
     scheduler = BackgroundScheduler()
 
     scheduler.add_job(
         func=nightly_price_update,
-        trigger=CronTrigger(hour=3, minute=0),  # כל יום ב‑03:00
+        trigger=CronTrigger(hour=3, minute=0),
         id='nightly_price_update',
         replace_existing=True
     )
 
     scheduler.start()
+
 
 
 if __name__ == "__main__":
