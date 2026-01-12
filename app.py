@@ -423,6 +423,7 @@ foods_db = load_foods_from_db()
 
 
 def update_all_prices():
+    global foods_db
     global last_prices_update
 
     print("🟦 [SCRAPER] התחלת update_all_prices")
@@ -437,8 +438,6 @@ def update_all_prices():
         shufersal = get_prices_shufersal(product_names)
         victory   = get_prices_victory(product_names)
         rami      = get_prices_from_rami_levy(product_names)
-
-        print("🟨 [SCRAPER] counts:", len(product_names), len(shufersal), len(victory), len(rami))
 
         n = min(len(foods_db), len(shufersal), len(victory), len(rami))
 
@@ -461,23 +460,20 @@ def update_all_prices():
                 WHERE id = ?
             """, (sh, vi, ra, food["id"]))
 
-            if cursor.rowcount == 0:
-                print("⚠️ [DB] אין שורה ל-ID הזה בטבלה foods:", food["id"], food["name"])
-
         conn.commit()
         conn.close()
 
-        global foods_db
+        # 🔁 רענון מה־DB
         foods_db = load_foods_from_db()
 
         last_prices_update = datetime.now()
-
         print(f"🕒 [SCRAPER] מחירים עודכנו ב־{last_prices_update}")
 
     except Exception as e:
         import traceback
         traceback.print_exc()
         print("❌ [SCRAPER] קרס:", e)
+
 
 
 
@@ -856,64 +852,40 @@ def export_users():
 
 @app.route('/api/foods/<food_id>', methods=['PUT'])
 def update_food(food_id):
+    global foods_db
+
     if not is_logged_in():
         return jsonify({'success': False}), 401
 
     data = request.get_json()
-    global foods_db
 
-    # 1️⃣ מציאת הפריט והאינדקס שלו
-    old_index = None
-    for idx, food in enumerate(foods_db):
-        if food['id'] == food_id:
-            old_index = idx
-            break
-
-    if old_index is None:
+    # 1️⃣ מציאת הפריט
+    food = next((f for f in foods_db if f['id'] == food_id), None)
+    if not food:
         return jsonify({'success': False}), 404
 
-    # 2️⃣ מחיקת הפריט הישן
-    foods_db.pop(old_index)
+    # 2️⃣ עדכון שדות (בלי לשנות ID!)
+    food['name'] = data['name']
+    food['protein'] = float(data['protein'])
+    food['calories'] = float(data['calories'])
+    food['carbs'] = float(data['carbs'])
+    food['fat'] = float(data['fat'])
+    food['category'] = data['category']
+    food['allowed_meals'] = data['allowed_meals']
 
-    # 3️⃣ יצירת ID חדש (max + 1)
-    existing_ids = [
-        int(f["id"]) for f in foods_db
-        if str(f["id"]).isdigit()
-    ]
-    new_id = str(max(existing_ids) + 1 if existing_ids else 1)
+    food['prices']['manual'] = float(data['price'])
+    food['active_price_source'] = 'manual'
 
-    # 4️⃣ יצירת פריט חדש מהנתונים שנשלחו
-    new_food = {
-        'id': new_id,
-        'name': data['name'],
-        'protein': float(data['protein']),
-        'calories': float(data['calories']),
-        'carbs': float(data['carbs']),
-        'fat': float(data['fat']),
-        'prices': {
-            'manual': float(data['price']),
-            'shufersal': None,
-            'rami_levy': None,
-            'victory': None
-        },
-        'active_price_source': 'manual',
-        'category': data['category'],
-        'allowed_meals': data['allowed_meals']
-    }
+    # 3️⃣ עדכון מחירים אסינכרוני (לפי אותו ID!)
+    task_id = start_price_update_task(food_id, food['name'])
 
-    # 5️⃣ החזרה בדיוק לאותו מקום ברשימה
-    foods_db.insert(old_index, new_food)
-
-    # 6️⃣ התחלת עדכון מחירים אסינכרוני (כמו בהוספה)
-    task_id = start_price_update_task(new_id, new_food['name'])
-
-    # 7️⃣ החזרת תשובה ל־Frontend
     return jsonify({
         'success': True,
-        'message': 'המזון נשמר בהצלחה',
-        'data': new_food,
+        'message': 'המזון עודכן בהצלחה',
+        'data': food,
         'task_id': task_id
     })
+
 
 @app.route('/export-shopping-list/excel', methods=['POST'])
 def export_shopping_list_excel():
