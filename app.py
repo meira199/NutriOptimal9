@@ -323,8 +323,7 @@ def seed_foods_if_empty():
     conn.commit()
     conn.close()
 
-init_db()
-seed_foods_if_empty()
+
 
 
 # =========================
@@ -419,7 +418,10 @@ def get_default_foods():
     return foods
 
 
+init_db()
+seed_foods_if_empty()
 foods_db = load_foods_from_db()
+
 
 
 def update_all_prices():
