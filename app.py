@@ -185,6 +185,26 @@ def update_prices_for_single_food_async(food_id, task_id):
         food['prices']['shufersal'] = shuf * 100 if shuf > 0 else None
         food['prices']['victory']   = vic  * 100 if vic  > 0 else None
         food['prices']['rami_levy'] = ram  * 100 if ram  > 0 else None
+        # ✅ שמירה ל־DB (חובה!)
+        conn = sqlite3.connect(DB_NAME)
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            UPDATE foods
+            SET price_shufersal = ?,
+                price_victory   = ?,
+                price_rami_levy = ?
+            WHERE id = ?
+        """, (
+            food['prices']['shufersal'],
+            food['prices']['victory'],
+            food['prices']['rami_levy'],
+            food_id
+        ))
+
+        conn.commit()
+        conn.close()
+
 
         print(f"\n📊 סיכום מחירים עבור {product_name}:")
         if shuf > 0:
@@ -334,71 +354,6 @@ def get_default_foods():
         {"id": "1", "name": "ביצים", "protein": 12.6, "calories": 155, "carbs": 1.0, "fat": 11.0, "price": 4.16, "category": "protein", "allowed_meals": ["breakfast", "dinner"]},
         {"id": "2", "name": "קוטג'", "protein": 11.0, "calories": 100, "carbs": 3.0, "fat": 5.0, "price": 3.50, "category": "protein", "allowed_meals": ["breakfast", "dinner"]},
         {"id": "3", "name": "יוגורט", "protein": 5.0, "calories": 70, "carbs": 6.0, "fat": 3.0, "price": 3.00, "category": "protein", "allowed_meals": ["breakfast", "snacks"]},
-        {"id": "4", "name": "גבינה לבנה", "protein": 10.0, "calories": 120, "carbs": 2.0, "fat": 5.0, "price": 4.00, "category": "protein", "allowed_meals": ["breakfast"]},
-        {"id": "5", "name": "חלב", "protein": 3.3, "calories": 64, "carbs": 5.0, "fat": 3.5, "price": 0.50, "category": "protein", "allowed_meals": ["breakfast"]},
-        {"id": "6", "name": "גבינה צהובה", "protein": 25.0, "calories": 402, "carbs": 1.3, "fat": 33.0, "price": 5.00, "category": "protein", "allowed_meals": ["breakfast", "dinner"]},
-        {"id": "7", "name": "גבינת שמנת", "protein": 6.0, "calories": 342, "carbs": 4.0, "fat": 34.0, "price": 4.50, "category": "protein", "allowed_meals": ["breakfast"]},
-        {"id": "8", "name": "חזה עוף", "protein": 31.0, "calories": 165, "carbs": 0.0, "fat": 3.6, "price": 4.00, "category": "protein", "allowed_meals": ["lunch"]},
-        {"id": "9", "name": "חזה הודו", "protein": 29.0, "calories": 135, "carbs": 0.0, "fat": 1.0, "price": 4.50, "category": "protein", "allowed_meals": ["lunch"]},
-        {"id": "10", "name": "טונה בשמן", "protein": 26.0, "calories": 198, "carbs": 0.0, "fat": 8.0, "price": 2.50, "category": "protein", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "11", "name": "טונה במים", "protein": 28.0, "calories": 116, "carbs": 0.0, "fat": 0.8, "price": 2.80, "category": "protein", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "12", "name": "סלמון", "protein": 20.0, "calories": 208, "carbs": 0.0, "fat": 13.0, "price": 8.00, "category": "protein", "allowed_meals": ["lunch"]},
-        {"id": "13", "name": "בשר בקר טחון", "protein": 26.0, "calories": 250, "carbs": 0.0, "fat": 15.0, "price": 5.00, "category": "protein", "allowed_meals": ["lunch"]},
-        {"id": "14", "name": "סטייק בקר", "protein": 25.0, "calories": 271, "carbs": 0.0, "fat": 19.0, "price": 7.00, "category": "protein", "allowed_meals": ["lunch"]},
-        {"id": "15", "name": "כבד עוף", "protein": 16.9, "calories": 119, "carbs": 0.9, "fat": 4.8, "price": 3.00, "category": "protein", "allowed_meals": ["lunch"]},
-        {"id": "16", "name": "נקניק עוף", "protein": 12.0, "calories": 180, "carbs": 3.0, "fat": 15.0, "price": 3.50, "category": "protein", "allowed_meals": ["lunch"]},
-        {"id": "17", "name": "נקניקיות הודו", "protein": 13.0, "calories": 170, "carbs": 2.0, "fat": 13.0, "price": 3.80, "category": "protein", "allowed_meals": ["lunch"]},
-  
-        # פחמימות
-        {"id": "21", "name": "לחם מלא", "protein": 9.0, "calories": 247, "carbs": 41.0, "fat": 3.4, "price": 1.00, "category": "carb", "allowed_meals": ["breakfast", "dinner"]},
-        {"id": "22", "name": "לחם לבן", "protein": 8.9, "calories": 265, "carbs": 49.0, "fat": 3.2, "price": 0.80, "category": "carb", "allowed_meals": ["breakfast", "dinner"]},
-        {"id": "23", "name": "פיתה", "protein": 8.2, "calories": 275, "carbs": 55.7, "fat": 1.2, "price": 0.70, "category": "carb", "allowed_meals": ["breakfast", "dinner"]},
-        {"id": "24", "name": "אורז לבן", "protein": 2.7, "calories": 130, "carbs": 28.0, "fat": 0.3, "price": 0.60, "category": "carb", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "25", "name": "אורז מלא", "protein": 2.6, "calories": 111, "carbs": 23.0, "fat": 0.9, "price": 0.80, "category": "carb", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "26", "name": "פסטה", "protein": 5.0, "calories": 131, "carbs": 25.0, "fat": 1.1, "price": 0.70, "category": "carb", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "27", "name": "קוסקוס", "protein": 3.8, "calories": 112, "carbs": 23.0, "fat": 0.2, "price": 0.65, "category": "carb", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "28", "name": "בורגול", "protein": 3.1, "calories": 83, "carbs": 18.6, "fat": 0.2, "price": 0.75, "category": "carb", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "29", "name": "תפוח אדמה", "protein": 2.0, "calories": 77, "carbs": 17.0, "fat": 0.1, "price": 0.40, "category": "carb", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "30", "name": "בטטה", "protein": 1.6, "calories": 86, "carbs": 20.0, "fat": 0.1, "price": 0.60, "category": "carb", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "31", "name": "קינואה", "protein": 4.4, "calories": 120, "carbs": 21.3, "fat": 1.9, "price": 1.50, "category": "carb", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "32", "name": "שיבולת שועל", "protein": 2.4, "calories": 71, "carbs": 12.0, "fat": 1.4, "price": 0.50, "category": "carb", "allowed_meals": ["breakfast"]},
-        {"id": "33", "name": "קורנפלקס", "protein": 7.0, "calories": 357, "carbs": 84.0, "fat": 0.9, "price": 1.20, "category": "carb", "allowed_meals": ["breakfast"]},
-        {"id": "34", "name": "גרנולה", "protein": 10.0, "calories": 471, "carbs": 64.0, "fat": 20.0, "price": 2.00, "category": "carb", "allowed_meals": ["breakfast", "snacks"]},
-        
-        # ירקות - שימו לב! הוספנו "breakfast" לגזר, חסה, ופלפל אדום!
-        {"id": "35", "name": "מלפפון", "protein": 0.7, "calories": 10, "carbs": 4.0, "fat": 0.0, "price": 1.00, "category": "vegetable", "allowed_meals": ["breakfast", "lunch", "dinner"]},
-        {"id": "36", "name": "עגבנייה", "protein": 0.9, "calories": 20, "carbs": 5.0, "fat": 0.0, "price": 1.00, "category": "vegetable", "allowed_meals": ["breakfast", "lunch", "dinner"]},
-        {"id": "37", "name": "חסה", "protein": 1.4, "calories": 15, "carbs": 3.0, "fat": 0.0, "price": 0.80, "category": "vegetable", "allowed_meals": ["breakfast", "lunch", "dinner"]},
-        {"id": "38", "name": "פלפל אדום", "protein": 1.0, "calories": 31, "carbs": 6.0, "fat": 0.3, "price": 1.50, "category": "vegetable", "allowed_meals": ["breakfast", "lunch", "dinner"]},
-        {"id": "39", "name": "פלפל ירוק", "protein": 0.9, "calories": 20, "carbs": 5.0, "fat": 0.2, "price": 1.20, "category": "vegetable", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "40", "name": "גזר", "protein": 0.9, "calories": 41, "carbs": 10.0, "fat": 0.2, "price": 0.60, "category": "vegetable", "allowed_meals": ["breakfast", "lunch", "dinner"]},
-        {"id": "41", "name": "כרוב", "protein": 1.3, "calories": 25, "carbs": 6.0, "fat": 0.1, "price": 0.50, "category": "vegetable", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "42", "name": "ברוקולי", "protein": 2.8, "calories": 34, "carbs": 7.0, "fat": 0.4, "price": 1.50, "category": "vegetable", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "43", "name": "כרובית", "protein": 1.9, "calories": 25, "carbs": 5.0, "fat": 0.3, "price": 1.20, "category": "vegetable", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "44", "name": "תירס", "protein": 3.4, "calories": 86, "carbs": 19.0, "fat": 1.4, "price": 0.80, "category": "vegetable", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "45", "name": "אפונה", "protein": 5.4, "calories": 81, "carbs": 14.0, "fat": 0.4, "price": 0.90, "category": "vegetable", "allowed_meals": ["lunch", "dinner"]},
-        {"id": "46", "name": "שעועית ירוקה", "protein": 1.8, "calories": 31, "carbs": 7.0, "fat": 0.2, "price": 1.00, "category": "vegetable", "allowed_meals": ["lunch", "dinner"]},
-        
-        # פירות
-        {"id": "47", "name": "תפוח", "protein": 0.3, "calories": 52, "carbs": 14.0, "fat": 0.2, "price": 0.80, "category": "fruit", "allowed_meals": ["breakfast", "snacks"]},
-        {"id": "48", "name": "בננה", "protein": 1.1, "calories": 89, "carbs": 23.0, "fat": 0.3, "price": 0.60, "category": "fruit", "allowed_meals": ["breakfast", "snacks"]},
-        {"id": "49", "name": "תפוז", "protein": 0.9, "calories": 47, "carbs": 12.0, "fat": 0.1, "price": 0.70, "category": "fruit", "allowed_meals": ["breakfast", "snacks"]},
-        {"id": "50", "name": "אגס", "protein": 0.4, "calories": 57, "carbs": 15.0, "fat": 0.1, "price": 0.90, "category": "fruit", "allowed_meals": ["breakfast", "snacks"]},
-        {"id": "51", "name": "אפרסק", "protein": 0.9, "calories": 39, "carbs": 10.0, "fat": 0.3, "price": 1.00, "category": "fruit", "allowed_meals": ["breakfast", "snacks"]},
-        {"id": "52", "name": "אבטיח", "protein": 0.6, "calories": 30, "carbs": 8.0, "fat": 0.2, "price": 0.40, "category": "fruit", "allowed_meals": ["snacks"]},
-        {"id": "53", "name": "מלון", "protein": 0.8, "calories": 34, "carbs": 8.0, "fat": 0.2, "price": 0.50, "category": "fruit", "allowed_meals": ["snacks"]},
-        {"id": "54", "name": "ענבים", "protein": 0.7, "calories": 69, "carbs": 18.0, "fat": 0.2, "price": 1.50, "category": "fruit", "allowed_meals": ["snacks"]},
-        {"id": "55", "name": "תות שדה", "protein": 0.7, "calories": 32, "carbs": 8.0, "fat": 0.3, "price": 2.00, "category": "fruit", "allowed_meals": ["breakfast", "snacks"]},
-        {"id": "56", "name": "קיווי", "protein": 1.1, "calories": 61, "carbs": 15.0, "fat": 0.5, "price": 1.20, "category": "fruit", "allowed_meals": ["breakfast", "snacks"]},
-        {"id": "57", "name": "חמאת בוטנים", "protein": 25.0, "calories": 588.0, "carbs": 20.0, "fat": 50.0, "price": 3.50, "category": "fat", "allowed_meals": ["snacks"]},
-        {"id": "58", "name": "שקדים", "protein": 21.0, "calories": 579.0, "carbs": 22.0, "fat": 50.0, "price": 3.00, "category": "fat", "allowed_meals": ["snacks"]},
-        {"id": "59", "name": "אגוזי מלך", "protein": 15.0, "calories": 654.0, "carbs": 14.0, "fat": 65.0, "price": 3.20, "category": "fat", "allowed_meals": ["snacks"]},
-        {"id": "60", "name": "טחינה", "protein": 17.0, "calories": 595.0, "carbs": 21.0, "fat": 53.0, "price": 2.80, "category": "fat", "allowed_meals": ["snacks"]},
-        {"id": "61", "name": "אבוקדו", "protein": 2.0, "calories": 160.0, "carbs": 9.0, "fat": 15.0, "price": 2.00, "category": "fat", "allowed_meals": ["snacks"]},
-        {"id": "62", "name": "זרעי צ'יה", "protein": 17.0, "calories": 486.0, "carbs": 41.0, "fat": 31.0, "price": 1.80, "category": "fat", "allowed_meals": ["snacks"]},
-        {"id": "63", "name": "זרעי פשתן", "protein": 18.0, "calories": 534.0, "carbs": 29.0, "fat": 42.0, "price": 1.60, "category": "fat", "allowed_meals": ["snacks"]},
-        {"id": "64", "name": "יוגורט 0%", "protein": 10.0, "calories": 59.0, "carbs": 3.6, "fat": 0.4, "price": 2.50, "category": "fat", "allowed_meals": ["snacks"]},
-        {"id": "65", "name": "יוגורט 3%", "protein": 5.0, "calories": 61.0, "carbs": 4.7, "fat": 3.0, "price": 2.50, "category": "fat", "allowed_meals": ["snacks"]},
         {"id": "66", "name": "תמר", "protein": 2.5, "calories": 277.0, "carbs": 75.0, "fat": 0.2, "price": 0.90, "category": "fruit", "allowed_meals": ["snacks"]}
     ]
   
@@ -428,36 +383,90 @@ def update_all_prices():
     global foods_db
     global last_prices_update
 
+    print("\n" + "=" * 80)
     print("🟦 [SCRAPER] התחלת update_all_prices")
+    print("=" * 80)
 
     try:
         conn = sqlite3.connect(DB_NAME)
         cursor = conn.cursor()
 
+        # =========================
+        # 🧠 שליפת שמות מוצרים
+        # =========================
         product_names = [food["name"] for food in foods_db]
-        print("🟨 [SCRAPER] products:", len(product_names))
+        print(f"🟨 [SCRAPER] מספר מוצרים: {len(product_names)}")
 
+        if not product_names:
+            print("⚠️ [SCRAPER] אין מוצרים – יציאה")
+            return
+
+        # =========================
+        # 🛒 הרצת סקרייפרים
+        # =========================
+        print("🚀 מריץ סקרייפרים...")
         shufersal = get_prices_shufersal(product_names)
         victory   = get_prices_victory(product_names)
         rami      = get_prices_from_rami_levy(product_names)
 
-        n = min(len(foods_db), len(shufersal), len(victory), len(rami))
+        # =========================
+        # 🧪 DEBUG – תוצאות גולמיות
+        # =========================
+        print("\n🧪 DEBUG scraper raw results (first 5):")
+        for i in range(min(5, len(product_names))):
+            print(
+                f"  {product_names[i]} | "
+                f"shuf={shufersal[i]} | "
+                f"vic={victory[i]} | "
+                f"rami={rami[i]}"
+            )
 
-        for i in range(n):
-            food = foods_db[i]
+        # =========================
+        # 🧠 מיפוי לפי שם (חשוב!)
+        # =========================
+        shuf_map = dict(zip(product_names, shufersal))
+        vic_map  = dict(zip(product_names, victory))
+        ram_map  = dict(zip(product_names, rami))
 
-            sh = shufersal[i] * 100 if shufersal[i] > 0 else None
-            vi = victory[i]   * 100 if victory[i]   > 0 else None
-            ra = rami[i]      * 100 if rami[i]      > 0 else None
+        # =========================
+        # 🔁 עדכון כל מוצר
+        # =========================
+        for idx, food in enumerate(foods_db):
+            name = food["name"]
 
+            sh_raw = shuf_map.get(name)
+            vi_raw = vic_map.get(name)
+            ra_raw = ram_map.get(name)
+
+            sh = sh_raw * 100 if sh_raw and sh_raw > 0 else None
+            vi = vi_raw * 100 if vi_raw and vi_raw > 0 else None
+            ra = ra_raw * 100 if ra_raw and ra_raw > 0 else None
+
+            # 🔍 DEBUG חישוב (5 ראשונים בלבד)
+            if idx < 5:
+                print(
+                    f"🧮 MAP {name}: "
+                    f"raw=({sh_raw},{vi_raw},{ra_raw}) "
+                    f"=> scaled=({sh},{vi},{ra})"
+                )
+
+            # 🧠 עדכון בזיכרון
             food["prices"]["shufersal"] = sh
-            food["prices"]["victory"] = vi
+            food["prices"]["victory"]   = vi
             food["prices"]["rami_levy"] = ra
 
+            # 💾 DEBUG DB
+            if idx < 5:
+                print(
+                    f"💾 DB WRITE id={food['id']} | "
+                    f"shuf={sh} vic={vi} rami={ra}"
+                )
+
+            # 💾 כתיבה למסד
             cursor.execute("""
                 UPDATE foods
                 SET price_shufersal = ?,
-                    price_victory = ?,
+                    price_victory   = ?,
                     price_rami_levy = ?
                 WHERE id = ?
             """, (sh, vi, ra, food["id"]))
@@ -465,16 +474,30 @@ def update_all_prices():
         conn.commit()
         conn.close()
 
-        # 🔁 רענון מה־DB
+        # =========================
+        # 🔁 טעינה מחדש מה־DB
+        # =========================
         foods_db = load_foods_from_db()
 
+        print("\n🔁 AFTER reload from DB (first 5):")
+        for f in foods_db[:5]:
+            print(
+                f"  {f['name']} | "
+                f"shuf={f['prices']['shufersal']} "
+                f"vic={f['prices']['victory']} "
+                f"rami={f['prices']['rami_levy']}"
+            )
+
         last_prices_update = datetime.now()
-        print(f"🕒 [SCRAPER] מחירים עודכנו ב־{last_prices_update}")
+        print(f"\n🕒 [SCRAPER] מחירים עודכנו בהצלחה ב־{last_prices_update}")
+        print("=" * 80 + "\n")
 
     except Exception as e:
         import traceback
         traceback.print_exc()
-        print("❌ [SCRAPER] קרס:", e)
+        print("❌ [SCRAPER] שגיאה בעדכון מחירים:", e)
+
+
 
 
 
